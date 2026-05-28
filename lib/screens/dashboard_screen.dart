@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+  final bool esAdmin;
+
+  const DashboardScreen({super.key, required this.esAdmin});
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -11,10 +14,11 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   int _selectedIndex = 0;
 
-  static const List<Widget> _widgetOptions = <Widget>[
-    ZonasCultivoView(),
-    ParticipacionView(),
-    PerfilView(),
+  List<Widget> get _widgetOptions => [
+    ZonasCultivoView(esAdmin: widget.esAdmin),
+    ParticipacionView(esAdmin: widget.esAdmin),
+    const EducacionView(),
+    PerfilView(esAdmin: widget.esAdmin),
   ];
 
   void _onItemTapped(int index) {
@@ -43,12 +47,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
             label: 'Mi participación',
           ),
           BottomNavigationBarItem(
+            icon: Icon(Icons.park),
+            label: 'Educación',
+          ),
+          BottomNavigationBarItem(
             icon: Icon(Icons.person),
             label: 'Perfil',
           ),
         ],
         currentIndex: _selectedIndex,
         selectedItemColor: AppColors.primary,
+        unselectedItemColor: const Color.fromARGB(255, 120, 120, 120),
         onTap: _onItemTapped,
       ),
     );
@@ -56,13 +65,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
 }
 
 class ZonasCultivoView extends StatelessWidget {
-  const ZonasCultivoView({super.key});
+  final bool esAdmin;
+  const ZonasCultivoView({super.key, required this.esAdmin});
   @override
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.all(16.0),
       children: [
         const Text('Zonas de Cultivo', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.primary)),
+        const SizedBox(height: 16),
+        if (esAdmin) ElevatedButton.icon(
+          icon: const Icon(Icons.add),
+          label: const Text('Agregar Nueva Zona'),
+          style:ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: () {},
+        ),
         const SizedBox(height: 16),
         _buildZonaCard('Zona Norte', '150 m²', 'Tomates y Zanahorias', 'Activo'),
         _buildZonaCard('Zona Sur', '200 m²', 'Lechuga y Espinaca', 'En preparación'),
@@ -98,39 +118,47 @@ class ZonasCultivoView extends StatelessWidget {
 }
 
 class ParticipacionView extends StatelessWidget {
-  const ParticipacionView({super.key});
+  final bool esAdmin;
+  const ParticipacionView({super.key, required this.esAdmin});
   @override
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.all(16.0),
       children: [
-        const Text('Mi Participación y Tareas', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.primary)),
-        const SizedBox(height: 16),
-        Card(
-          color: AppColors.backgroundCard,
-          child: const ListTile(
-            leading: Icon(Icons.water_drop, color: AppColors.primary),
-            title: Text('Riego Zona Norte', style: TextStyle(color: AppColors.primary)),
-            subtitle: Text('Martes, 08:00 AM - 2 horas'),
-            trailing: Icon(Icons.check_circle_outline),
+        Text(
+        esAdmin ? 'Participación de Voluntarios' : 'Mi Participación',
+        style: const TextStyle(
+          fontSize: 24,
+          fontWeight: FontWeight.bold,
+          color: AppColors.primary,
+        ),
+      ),
+      const SizedBox(height: 16),
+      if (esAdmin)
+        const Card(
+          child: ListTile(
+            leading: Icon(Icons.people, color: AppColors.primary),
+            title: Text('Ver todos los voluntarios'),
+            trailing: Icon(Icons.arrow_forward_ios),
           ),
         ),
-        Card(
+      if (!esAdmin)
+        const Card(
           color: AppColors.backgroundCard,
-          child: const ListTile(
-            leading: Icon(Icons.grass, color: AppColors.primary),
-            title: Text('Poda Zona Sur', style: TextStyle(color: AppColors.primary)),
-            subtitle: Text('Jueves, 10:00 AM - 3 horas'),
-            trailing: Icon(Icons.circle_outlined),
+          child: ListTile(
+            leading: Icon(Icons.history, color: AppColors.primary),
+            title: Text('Mi historial de actividades'),
+            trailing: Icon(Icons.arrow_forward_ios),
           ),
         ),
-      ],
+    ],
     );
   }
 }
 
 class PerfilView extends StatelessWidget {
-  const PerfilView({super.key});
+  final bool esAdmin;
+  const PerfilView({super.key, required this.esAdmin});
   @override
   Widget build(BuildContext context) {
     return Center(
@@ -143,12 +171,18 @@ class PerfilView extends StatelessWidget {
             child: Icon(Icons.person, size: 50, color: Colors.white),
           ),
           const SizedBox(height: 16),
-          const Text('Usuario Voluntario', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.primary)),
-          const Text('Horas acumuladas: 45 hrs', style: TextStyle(fontSize: 16, color: AppColors.textSecondary)),
+          
+          Text(esAdmin ? 'Usuario Administrador' : 'Usuario Voluntario', 
+          style: const TextStyle
+            (fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.primary)),
+
           const SizedBox(height: 32),
           ElevatedButton(
-            onPressed: () {
-              Navigator.pushReplacementNamed(context, '/');
+            onPressed: () async{
+              await FirebaseAuth.instance.signOut();
+            if (context.mounted){
+              Navigator.pushReplacementNamed(context, '/login');
+              }
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
             child: const Text('CERRAR SESIÓN'),
@@ -158,3 +192,110 @@ class PerfilView extends StatelessWidget {
     );
   }
 }
+
+  class EducacionView extends StatelessWidget {
+    const EducacionView({super.key});
+
+    @override
+    Widget build(BuildContext context) {
+      return ListView(
+        padding: const EdgeInsets.all(16.0),
+        children: [
+          const Text(
+            'Educación',
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: AppColors.primary,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.only(left: 16),
+            child: const Text(
+              'Hacer click en cada tarjeta para aprender más',
+              style: TextStyle(
+                fontSize: 18,
+                color: Colors.black54,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Card(
+            color: AppColors.backgroundCard,
+            child: ListTile(
+              leading: const Icon(Icons.eco, color: AppColors.primary),
+              title: const Text('Prácticas sostenibles'),
+              subtitle: const Text('Aprende sobre agricultura urbana'),
+              trailing: const Icon(Icons.arrow_forward_ios),
+              onTap: () => showDialog(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Prácticas sostenibles'),
+                  content: const Text( 'La agricultura urbana sostenible busca producir alimentos '
+                        'de forma ecológica en entornos urbanos. Usa compostaje para '
+                        'enriquecer el suelo, evita pesticidas químicos y aprovecha '
+                        'al máximo el espacio con técnicas como el cultivo vertical. '
+                        'Cada pequeña acción contribuye a un ecosistema más sano.',),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Cerrar'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            
+          ),
+          const SizedBox(height: 20),
+          Card(
+            color: AppColors.backgroundCard,
+            child: ListTile(
+              leading: Icon(Icons.water_drop, color: AppColors.primary),
+              title: Text('Técnicas de riego'),
+              subtitle: Text('Optimiza el uso del agua'),
+              trailing: Icon(Icons.arrow_forward_ios),
+              onTap: () => showDialog(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: Text('Técnicas de riego'),
+                  content: Text('El riego eficiente es clave en el huerto urbano. El riego por goteo lleva el agua directamente a las raíces, reduciendo el desperdicio hasta un 50%. Riega temprano en la mañana para minimizar la evaporación y revisa siempre la humedad del suelo antes de regar — la mayoría de plantas prefieren tierra húmeda pero no encharcada.'), 
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: Text('Cerrar'),
+                    ),
+                  ],
+                ),
+              ),
+
+            ),
+          ),
+          const SizedBox(height: 20),
+          Card(
+            color: AppColors.backgroundCard,
+            child: ListTile(
+              leading: Icon(Icons.grass, color: AppColors.primary),
+              title: Text('Tipos de cultivo'),
+              subtitle: Text('Conoce las variedades del huerto'),
+              trailing: Icon(Icons.arrow_forward_ios),
+              onTap: () => showDialog(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: Text('Tipos de cultivo'),
+                  content: Text('En un huerto urbano puedes cultivar hortalizas de hoja como lechuga y espinaca, que crecen rápido y necesitan poco espacio. Los tomates y pimentones son ideales para espacios medianos. Las hierbas aromáticas como cilantro, albahaca y menta son perfectas para principiantes. Conocer el ciclo de cada planta te ayuda a planificar mejor las siembras.'), 
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: Text('Cerrar'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+  }

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "580235453991",
+    "project_id": "huertix-90345",
+    "storage_bucket": "huertix-90345.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:580235453991:android:9acf837759418fe5739002",
+        "android_client_info": {
+          "package_name": "com.example.flutter_parcial_final"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCYDAznvoNOC7AsYiXH_n0KOfblHLNq8vo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
