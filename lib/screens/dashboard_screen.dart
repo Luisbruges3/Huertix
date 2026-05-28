@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/services.dart';
 
 class DashboardScreen extends StatefulWidget {
   final bool esAdmin;
@@ -64,31 +66,217 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 }
 
-class ZonasCultivoView extends StatelessWidget {
+class ZonasCultivoView extends StatefulWidget {
   final bool esAdmin;
   const ZonasCultivoView({super.key, required this.esAdmin});
+  
+  @override
+  State<ZonasCultivoView> createState() => _ZonasCultivoViewState();
+}
+
+class _ZonasCultivoViewState extends State<ZonasCultivoView> {
+final user= FirebaseAuth.instance.currentUser;
+bool cargando = true;
+bool tieneParcela = false;
+final nombreController = TextEditingController();
+final medida1Controller = TextEditingController();
+final medida2Controller = TextEditingController();
+final formKey = GlobalKey<FormState>();
+
+String? categoriaSeleccionada;
+
+  @override
+    void initState() {
+      super.initState();
+      verificarParcela();
+    }
+
+    Future<void> verificarParcela() async {
+      if (widget.esAdmin) {
+        setState(() {
+          cargando = false;
+        });
+        return;
+      }
+
+      final query = await FirebaseFirestore.instance
+          .collection('parcelas')
+          .where('voluntarioId', isEqualTo: user!.uid)
+          .get();
+
+      setState(() {
+        tieneParcela = query.docs.isNotEmpty;
+        cargando = false;
+      });
+    }
+
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16.0),
-      children: [
-        const Text('Zonas de Cultivo', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.primary)),
-        const SizedBox(height: 16),
-        if (esAdmin) ElevatedButton.icon(
-          icon: const Icon(Icons.add),
-          label: const Text('Agregar Nueva Zona'),
-          style:ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            foregroundColor: Colors.white,
-          ),
-          onPressed: () {},
-        ),
-        const SizedBox(height: 16),
-        _buildZonaCard('Zona Norte', '150 m²', 'Tomates y Zanahorias', 'Activo'),
-        _buildZonaCard('Zona Sur', '200 m²', 'Lechuga y Espinaca', 'En preparación'),
-      ],
+    Widget _vistaAdmin(){
+      return const Center(
+        child: Text('Vista de administrador: gestión de zonas y asignación de tareas'),
+      );
+    };
+
+    Widget _formularioParcela(){
+      return Form(
+        key: formKey,
+        child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+            const Text(
+              'Registro de Parcela',style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.primary,),
+                ),
+
+            const SizedBox(height: 16),
+            const Text('Visualiza y explora las distintas parcelas del huerto.', style: TextStyle(color: Colors.black54),),
+            const SizedBox(height: 24),
+
+            TextFormField(
+              decoration: InputDecoration(labelText: 'Nombre de parcela',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),),
+              ),
+              controller: nombreController,
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Por favor ingresa un nombre para la parcela';
+                }
+                return null;
+              },
+            ),
+
+              const SizedBox(height: 16),
+
+              DropdownButtonFormField<String>(
+                initialValue: categoriaSeleccionada,
+
+                decoration: InputDecoration(labelText: 'Categoria', 
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),),
+                ),
+                items: const[
+                  DropdownMenuItem(value: 'Cultivos', child: Text('🌱 Cultivos')),
+                  DropdownMenuItem(value: 'Ganadera', child: Text('🐄 Ganadera')),
+                ],
+                onChanged: (value) => setState(() => categoriaSeleccionada = value),
+                ),
+
+              const SizedBox(height: 16),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),],
+                      controller: medida1Controller,
+                      decoration: InputDecoration(labelText: 'Medida 1', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),),),
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Por favor ingresa la medida 1';
+                        }
+                        if (double.tryParse(value) == null) {
+                          return 'La medida debe ser un número válido';
+                        }
+                        return null;
+                      },
+
+                      onChanged: (value) => setState(() {}),
+                    ),
+                  ),
+
+                  const SizedBox(width: 16),
+
+                  Expanded(
+                    child: TextFormField(
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),],
+                      controller: medida2Controller,
+                      decoration: InputDecoration(
+                        labelText: 'Medida 2',border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),),),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Por favor ingresa la medida 2';
+                          }
+                          if (double.tryParse(value) == null) {
+                            return 'La medida debe ser un número válido';
+                          }
+                          return null;
+                        },
+                        
+                      onChanged: (value) => setState(() {}),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 24),
+
+              Text('Area total: ''${(double.tryParse(medida1Controller.text) ?? 0) * (double.tryParse(medida2Controller.text) ?? 0)} m²', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.primary,),),
+
+              const SizedBox(height: 24),
+              ElevatedButton(
+                onPressed: () async{
+                  if (formKey.currentState!.validate()) {
+                    if (categoriaSeleccionada == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Seleccione una categoría'),
+                        ),
+                      );
+                      return;
+                    }
+
+                    await FirebaseFirestore.instance.collection('parcelas').add({
+                      'nombre': nombreController.text,
+                      'categoria': categoriaSeleccionada,
+                      'medida1': double.parse(medida1Controller.text),
+                      'medida2': double.parse(medida2Controller.text),
+                      'area':
+                          (double.parse(medida1Controller.text) *
+                              double.parse(medida2Controller.text)),
+                      'voluntarioId': user!.uid,
+                    });
+
+                    setState(() {
+                      tieneParcela = true;
+                    });
+                  }
+                },
+
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                ),
+
+                child: const Text('Registrar parcela'),
+              ),
+          ]
+        ),  
     );
   }
+
+    Widget _vistaVoluntario(){
+      return const Center(
+        child: Text('Vista del voluntario'),
+      );
+    };
+
+    if (cargando) {
+      return const Center(
+        child: CircularProgressIndicator(),
+      );
+    }
+    if (widget.esAdmin) {
+      return _vistaAdmin();
+    }
+
+    if (!tieneParcela) {
+      return _formularioParcela();
+    }
+
+    return _vistaVoluntario();
+      }
 
   Widget _buildZonaCard(String nombre, String tamano, String cultivo, String estado) {
     return Card(
@@ -180,9 +368,7 @@ class PerfilView extends StatelessWidget {
           ElevatedButton(
             onPressed: () async{
               await FirebaseAuth.instance.signOut();
-            if (context.mounted){
-              Navigator.pushReplacementNamed(context, '/login');
-              }
+            
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
             child: const Text('CERRAR SESIÓN'),

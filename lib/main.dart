@@ -31,12 +31,14 @@ class HuertoApp extends StatelessWidget {
       home: StreamBuilder<User?>(
         stream: FirebaseAuth.instance.authStateChanges(),
         builder: (context, snapshot) {
+          debugPrint('Estado StreamBuilder: ${snapshot.connectionState}');
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
         }
         if (snapshot.hasData && snapshot.data != null) {
+          debugPrint('Tiene sesión, leyendo Firestore...');
           return FutureBuilder<DocumentSnapshot>(
               future: FirebaseFirestore.instance
                   .collection('usuarios')
